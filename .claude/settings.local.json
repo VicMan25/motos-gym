@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php artisan *)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Victor Manuel\\\\Desktop\\\\motos_gym\" -Force)",
+      "Bash(Select-Object Name, Mode)"
+    ]
+  }
+}
