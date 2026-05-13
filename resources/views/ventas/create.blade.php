@@ -92,12 +92,76 @@
                     </select>
                 </div>
 
-                <div class="col-md-6" id="campo_abono" style="display:{{ old('tipo_pago') == 'credito' ? 'block' : 'none' }};">
-                    <label class="form-label">Abono inicial</label>
-                    <div class="input-group">
-                        <span class="input-group-text fw-bold">$</span>
-                        <input type="text" name="abono" class="form-control"
-                               value="{{ old('abono') }}" placeholder="Monto del primer abono">
+                {{-- Sección abono inicial (solo crédito) --}}
+                <div class="col-12" id="seccion_abono" style="display:{{ old('tipo_pago') == 'credito' ? 'block' : 'none' }};">
+                    <hr class="my-2" style="border-color:#e2e8f0;">
+                    <p class="fw-semibold mb-3">Abono inicial</p>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo de abono</label>
+                            <select name="tipo_abono" id="tipo_abono" class="form-select">
+                                <option value="efectivo" {{ old('tipo_abono', 'efectivo') == 'efectivo' ? 'selected' : '' }}>
+                                    Efectivo
+                                </option>
+                                <option value="moto" {{ old('tipo_abono') == 'moto' ? 'selected' : '' }}>
+                                    Moto (parte de pago)
+                                </option>
+                            </select>
+                        </div>
+
+                        {{-- Abono en efectivo --}}
+                        <div class="col-md-6" id="campo_abono_efectivo"
+                             style="display:{{ old('tipo_abono') == 'moto' ? 'none' : 'block' }};">
+                            <label class="form-label">Monto del abono</label>
+                            <div class="input-group">
+                                <span class="input-group-text fw-bold">$</span>
+                                <input type="text" name="abono" id="abono" class="form-control"
+                                       value="{{ old('abono') }}" placeholder="Monto del primer abono">
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Datos de la moto como pago --}}
+                    <div id="campo_abono_moto" style="display:{{ old('tipo_abono') == 'moto' ? 'block' : 'none' }};">
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-4">
+                                <label class="form-label">Marca <span class="text-danger">*</span></label>
+                                <input type="text" name="moto_marca" class="form-control"
+                                       value="{{ old('moto_marca') }}" placeholder="Ej: Yamaha">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Modelo <span class="text-danger">*</span></label>
+                                <input type="text" name="moto_modelo" class="form-control"
+                                       value="{{ old('moto_modelo') }}" placeholder="Ej: FZ25">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Año <span class="text-danger">*</span></label>
+                                <input type="number" name="moto_anio" class="form-control"
+                                       value="{{ old('moto_anio') }}" placeholder="{{ date('Y') }}"
+                                       min="1990" max="{{ date('Y') + 1 }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Tipo <span class="text-danger">*</span></label>
+                                <input type="text" name="moto_tipo" class="form-control"
+                                       value="{{ old('moto_tipo') }}" placeholder="Ej: Deportiva">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Estado <span class="text-danger">*</span></label>
+                                <select name="moto_estado" class="form-select">
+                                    <option value="nueva"  {{ old('moto_estado') == 'nueva'  ? 'selected' : '' }}>Nueva</option>
+                                    <option value="usada"  {{ old('moto_estado', 'usada') == 'usada'  ? 'selected' : '' }}>Usada</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Valor de la moto <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text fw-bold">$</span>
+                                    <input type="text" name="moto_valor" id="moto_valor" class="form-control"
+                                           value="{{ old('moto_valor') }}" placeholder="Valor como pago">
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -126,7 +190,14 @@ document.getElementById('precio').addEventListener('input', function () {
 });
 
 document.getElementById('tipo_pago').addEventListener('change', function () {
-    document.getElementById('campo_abono').style.display = this.value === 'credito' ? 'block' : 'none';
+    document.getElementById('seccion_abono').style.display = this.value === 'credito' ? 'block' : 'none';
+});
+
+document.getElementById('tipo_abono').addEventListener('change', function () {
+    const esMoto = this.value === 'moto';
+    document.getElementById('campo_abono_efectivo').style.display = esMoto ? 'none' : 'block';
+    document.getElementById('campo_abono_moto').style.display     = esMoto ? 'block' : 'none';
+    if (esMoto) document.getElementById('abono').value = '';
 });
 
 document.getElementById('moto').addEventListener('change', function () {
@@ -138,6 +209,11 @@ document.getElementById('moto').addEventListener('change', function () {
 inputPrecio.addEventListener('dblclick', function () {
     this.removeAttribute('readonly');
     this.focus();
+});
+
+document.getElementById('moto_valor').addEventListener('input', function () {
+    let v = this.value.replace(/\./g, '').replace(/\D/g, '');
+    this.value = v.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 });
 </script>
 @endpush

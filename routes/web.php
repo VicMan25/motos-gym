@@ -16,7 +16,7 @@ Route::get('/', fn () => redirect('/motocicletas'));
 // ── Rutas públicas (solo invitados) ──────────────────────────────────────────
 Route::middleware('guest')->group(function () {
     Route::get('/login',  [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
     Route::post('/register', [AuthController::class, 'register'])->name('register');
     Route::get('/forgot-password',        [AuthController::class, 'showForgotPassword'])->name('password.request');
     Route::post('/forgot-password',       [AuthController::class, 'processForgotPassword'])->name('password.email');

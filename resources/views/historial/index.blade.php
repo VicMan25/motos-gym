@@ -109,6 +109,10 @@
                                         ({{ $abono->motocicleta->anio }})
                                     </div>
                                 @endif
+                            @else
+                                <span class="badge mt-1" style="background:#f0fdf4;color:#166534;font-size:0.72rem;">
+                                    <i class="bi bi-cash me-1"></i>Efectivo
+                                </span>
                             @endif
                         </td>
                         <td>

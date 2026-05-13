@@ -23,7 +23,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('ventas', function (Blueprint $table) {
-            //
+            $table->dropColumn(['tipo_pago', 'saldo']);
         });
     }
 };

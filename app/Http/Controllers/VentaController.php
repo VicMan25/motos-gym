@@ -8,6 +8,7 @@ use App\Models\Motocicleta;
 use App\Models\Venta;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class VentaController extends Controller
 {
@@ -57,61 +58,111 @@ class VentaController extends Controller
 
     // GUARDAR VENTA
     public function store(Request $request)
-{
-    $request->validate([
-        'cliente_id' => 'required|exists:clientes,id',
-        'motocicleta_id' => 'required|exists:motocicletas,id',
-        'fecha' => 'required|date',
-        'precio' => 'required',
-        'tipo_pago' => 'required|in:contado,credito',
-    ]);
+    {
+        $request->validate([
+            'cliente_id'     => 'required|exists:clientes,id',
+            'motocicleta_id' => 'required|exists:motocicletas,id',
+            'fecha'          => 'required|date',
+            'precio'         => 'required',
+            'tipo_pago'      => 'required|in:contado,credito',
+        ]);
 
-    $data = $request->all();
+        $precio    = (int) str_replace('.', '', $request->precio);
+        $tipoAbono = $request->tipo_abono ?? 'efectivo';
 
-    // 🔍 VALIDAR DISPONIBILIDAD ANTES DE TODO
-    $moto = Motocicleta::find($request->motocicleta_id);
-
-    if (!$moto->disponible) {
-        return back()->with('error', 'Esta motocicleta ya fue vendida');
-    }
-
-    // limpiar precio
-    $precio = (int) str_replace('.', '', $data['precio']);
-    $data['precio'] = $precio;
-
-    if ($data['tipo_pago'] == 'credito') {
-
-        $abono = (int) str_replace('.', '', $request->abono ?? 0);
-
-        if ($abono > $precio) {
-            return back()->with('error', 'El abono no puede ser mayor al precio');
+        if ($request->tipo_pago === 'credito' && $tipoAbono === 'moto') {
+            $request->validate([
+                'moto_marca'  => 'required|string|max:100',
+                'moto_modelo' => 'required|string|max:100',
+                'moto_anio'   => 'required|integer|min:1990|max:' . (date('Y') + 1),
+                'moto_tipo'   => 'required|string|max:100',
+                'moto_estado' => 'required|in:nueva,usada',
+                'moto_valor'  => 'required',
+            ]);
         }
 
-        $data['saldo'] = $precio - $abono;
+        return DB::transaction(function () use ($request, $precio, $tipoAbono) {
+            $moto = Motocicleta::lockForUpdate()->find($request->motocicleta_id);
 
-    } else {
-        $data['saldo'] = 0;
+            if (!$moto->disponible) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'motocicleta_id' => 'Esta motocicleta ya fue vendida.',
+                ]);
+            }
+
+            $data = $request->only('cliente_id', 'motocicleta_id', 'fecha', 'tipo_pago');
+            $data['precio'] = $precio;
+
+            if ($request->tipo_pago === 'credito') {
+                if ($tipoAbono === 'moto') {
+                    $valorMoto = (int) str_replace('.', '', $request->moto_valor);
+
+                    if ($valorMoto <= 0) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'moto_valor' => 'El valor de la moto debe ser mayor a cero.',
+                        ]);
+                    }
+                    if ($valorMoto > $precio) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'moto_valor' => 'El valor de la moto no puede superar el precio de venta.',
+                        ]);
+                    }
+
+                    $data['saldo'] = $precio - $valorMoto;
+                } else {
+                    $abonoMonto = (int) str_replace('.', '', $request->abono ?? 0);
+
+                    if ($abonoMonto > $precio) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'abono' => 'El abono no puede ser mayor al precio.',
+                        ]);
+                    }
+
+                    $data['saldo'] = $precio - $abonoMonto;
+                }
+            } else {
+                $data['saldo'] = 0;
+            }
+
+            $venta = Venta::create($data);
+
+            $moto->disponible = false;
+            $moto->save();
+
+            if ($request->tipo_pago === 'credito') {
+                if ($tipoAbono === 'moto') {
+                    $valorMoto = (int) str_replace('.', '', $request->moto_valor);
+
+                    $motoRecibida = Motocicleta::create([
+                        'marca'      => $request->moto_marca,
+                        'modelo'     => $request->moto_modelo,
+                        'anio'       => $request->moto_anio,
+                        'tipo'       => $request->moto_tipo,
+                        'estado'     => $request->moto_estado,
+                        'precio'     => $valorMoto,
+                        'disponible' => true,
+                    ]);
+
+                    Abono::create([
+                        'venta_id'       => $venta->id,
+                        'monto'          => $valorMoto,
+                        'fecha'          => now(),
+                        'tipo'           => 'moto',
+                        'motocicleta_id' => $motoRecibida->id,
+                    ]);
+                } elseif ($request->filled('abono')) {
+                    Abono::create([
+                        'venta_id' => $venta->id,
+                        'monto'    => (int) str_replace('.', '', $request->abono),
+                        'fecha'    => now(),
+                        'tipo'     => 'efectivo',
+                    ]);
+                }
+            }
+
+            return redirect('/ventas')->with('success', 'Venta registrada correctamente');
+        });
     }
-
-    // 💾 GUARDAR VENTA
-    $venta = Venta::create($data);
-
-    // 🔒 MARCAR MOTO COMO VENDIDA
-    $moto->disponible = false;
-    $moto->save();
-
-    // 💰 ABONO INICIAL
-    if ($data['tipo_pago'] == 'credito' && $request->abono) {
-
-        Abono::create([
-            'venta_id' => $venta->id,
-            'monto' => (int) str_replace('.', '', $request->abono),
-            'fecha' => now(),
-        ]);
-    }
-
-    return redirect('/ventas')->with('success', 'Venta registrada correctamente');
-}
 
     // ELIMINAR
     public function destroy(Venta $venta)

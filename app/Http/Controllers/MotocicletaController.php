@@ -6,6 +6,7 @@ use App\Models\Motocicleta;
 use App\Models\MotoImagen;
 use App\Models\Venta;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class MotocicletaController extends Controller
@@ -41,24 +42,24 @@ class MotocicletaController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'marca'      => 'required',
-            'modelo'     => 'required',
-            'anio'       => 'required|numeric',
-            'tipo'       => 'required',
-            'estado'     => 'required',
+            'marca'      => 'required|string|max:100',
+            'modelo'     => 'required|string|max:100',
+            'anio'       => 'required|integer|min:1900|max:' . (date('Y') + 1),
+            'tipo'       => 'required|string|max:100',
+            'estado'     => 'required|in:nueva,usada',
             'precio'     => 'required',
             'imagenes'   => 'nullable|array',
-            'imagenes.*' => 'image|max:2048',
+            'imagenes.*' => 'image|mimes:jpeg,jpg,png,webp|max:2048',
         ]);
 
-        $data           = $request->except(['imagenes', '_token']);
-        $data['precio'] = str_replace('.', '', $data['precio']);
+        $data           = $request->only('marca', 'modelo', 'anio', 'tipo', 'estado', 'precio');
+        $data['precio'] = (int) str_replace('.', '', $data['precio']);
 
         $motocicleta = Motocicleta::create($data);
 
         if ($request->hasFile('imagenes')) {
-            foreach ($request->file('imagenes') as $key => $file) {
-                $nombre = time() . '_' . $key . '_' . $file->getClientOriginalName();
+            foreach ($request->file('imagenes') as $file) {
+                $nombre = Str::uuid() . '.' . $file->extension();
                 $file->move(public_path('images/motos'), $nombre);
                 $motocicleta->imagenes()->create(['imagen' => $nombre]);
             }
@@ -76,30 +77,30 @@ class MotocicletaController extends Controller
     public function update(Request $request, Motocicleta $motocicleta)
     {
         $request->validate([
-            'marca'      => 'required',
-            'modelo'     => 'required',
-            'anio'       => 'required|numeric',
-            'tipo'       => 'required',
-            'estado'     => 'required',
+            'marca'      => 'required|string|max:100',
+            'modelo'     => 'required|string|max:100',
+            'anio'       => 'required|integer|min:1900|max:' . (date('Y') + 1),
+            'tipo'       => 'required|string|max:100',
+            'estado'     => 'required|in:nueva,usada',
             'precio'     => 'required',
             'imagenes'   => 'nullable|array',
-            'imagenes.*' => 'image|max:2048',
+            'imagenes.*' => 'image|mimes:jpeg,jpg,png,webp|max:2048',
         ]);
 
-        $data           = $request->except(['imagenes', '_token', '_method']);
-        $data['precio'] = str_replace('.', '', $data['precio']);
+        $data           = $request->only('marca', 'modelo', 'anio', 'tipo', 'estado', 'precio');
+        $data['precio'] = (int) str_replace('.', '', $data['precio']);
 
         $motocicleta->update($data);
 
         if ($request->hasFile('imagenes')) {
-            foreach ($request->file('imagenes') as $key => $file) {
-                $nombre = time() . '_' . $key . '_' . $file->getClientOriginalName();
+            foreach ($request->file('imagenes') as $file) {
+                $nombre = Str::uuid() . '.' . $file->extension();
                 $file->move(public_path('images/motos'), $nombre);
                 $motocicleta->imagenes()->create(['imagen' => $nombre]);
             }
         }
 
-        return redirect('/motocicletas')->with('success', 'Motocicleta actualizada');
+        return redirect('/motocicletas')->with('success', 'Motocicleta actualizada correctamente.');
     }
 
     public function destroy(Motocicleta $motocicleta)

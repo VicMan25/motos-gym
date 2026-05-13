@@ -29,6 +29,11 @@
         <i class="bi bi-check-circle-fill fs-5"></i><span>{{ session('success') }}</span>
     </div>
 @endif
+@if (session('error'))
+    <div class="alert alert-danger d-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-exclamation-circle-fill fs-5"></i><span>{{ session('error') }}</span>
+    </div>
+@endif
 
 {{-- Tarjetas estadísticas --}}
 <div class="row g-3 mb-4">

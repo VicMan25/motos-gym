@@ -10,7 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('role')->default('auxiliar')->after('email');
+            $table->string('role')->default('vendedor')->after('email');
         });
 
         // El primer usuario registrado se promueve a admin

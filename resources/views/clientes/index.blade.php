@@ -257,6 +257,7 @@
                                 <form action="{{ route('abonos.store') }}" method="POST" class="px-3 py-3">
                                     @csrf
                                     <input type="hidden" name="venta_id" value="{{ $venta->id }}">
+                                    <input type="hidden" name="tipo_abono" value="efectivo">
                                     <div class="d-flex gap-2 align-items-end">
                                         <div class="flex-fill">
                                             <label class="form-label mb-1"
